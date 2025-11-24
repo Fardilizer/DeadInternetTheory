@@ -1,0 +1,159 @@
+local folder = script.Parent
+local base = folder.base
+
+local even = 1/50
+
+local weights = {
+	["stair1"] = even,
+	["stair1-2"] = even,
+	
+	["stair2"] = even,
+	["stair2-2"] = even,
+	
+	["4j1"] = even,
+	["4j2"] = even,
+	["4j3"] = even,
+	["4j4"] = even,
+	["4j5"] = even,
+	["4j6"] = even,
+	
+	["3j1"] = even,
+	["3j2"] = even,
+	["3j3"] = even,
+	["3j4"] = even,
+	["3j5"] = even,
+	["3j6"] = even,
+	
+	["3j1-2"] = even,
+	["3j2-2"] = even,
+	["3j3-2"] = even,
+	["3j4-2"] = even,
+	["3j5-2"] = even,
+	["3j6-2"] = even,
+	
+	["3j1-3"] = even,
+	["3j2-3"] = even,
+	["3j3-3"] = even,
+	["3j4-3"] = even,
+	["3j5-3"] = even,
+	["3j6-3"] = even,
+	
+	["t1"] = even,
+	["t2"] = even,
+	["t3"] = even,
+	["t4"] = even,
+	["t5"] = even,
+	["t6"] = even,
+	
+	["t1-2"] = even,
+	["t2-2"] = even,
+	["t3-2"] = even,
+	["t4-2"] = even,
+	["t5-2"] = even,
+	["t6-2"] = even,
+	
+	["s1"] = even,
+	["s2"] = even,
+	["s3"] = even,
+	["s4"] = even,
+	["s5"] = even,
+	["s6"] = even,
+	
+	["e1"] = even,
+	["e2"] = even,
+	["e3"] = even,
+	["e4"] = even,
+	["e5"] = even,
+	["e6"] = even,
+	
+	["p1"] = even,
+	["p2"] = even,
+	["p3"] = even,
+	
+	["c1"] = even,
+	["c2"] = even,
+	["c3"] = even,
+}
+
+local howMany = math.random(200, 500)
+
+local function chooseWeighted(weights)
+	local total = 0
+	for _, w in pairs(weights) do
+		total += w
+	end
+
+	local r = math.random() * total
+	local cumulative = 0
+
+	for name, w in pairs(weights) do
+		cumulative += w
+		if r <= cumulative then
+			return name
+		end
+	end
+end
+
+local usedCenterPositions = {}
+
+local function isPositionUsed(position)
+	for _, pos in ipairs(usedCenterPositions) do
+		if (pos - position).Magnitude < 1 then
+			print("overlap")
+			return true
+		end
+	end
+	return false
+end
+
+local openEndpoints = {}
+
+local baseEndpoints = base:WaitForChild("EndPoints"):GetChildren()
+for _, ep in ipairs(baseEndpoints) do
+	table.insert(openEndpoints, ep)
+end
+table.insert(usedCenterPositions, base:WaitForChild("CenterPoints").CenterPoint.Position)
+
+local created = 0
+
+while #openEndpoints > 0 and created < howMany do
+	local attachPoint = table.remove(openEndpoints, 1)
+
+	local chosenName = chooseWeighted(weights)
+	local newModel = folder[chosenName]:Clone()
+
+	local targetCF = attachPoint.CFrame
+	
+	newModel.Parent = workspace
+	newModel:PivotTo(targetCF)
+	
+	local centers = newModel:WaitForChild("CenterPoints")
+
+	for _, b in pairs(centers:GetChildren()) do
+		if isPositionUsed(b.Position) then
+			newModel:Destroy()
+			continue
+		end
+	end
+	
+	for _, gui in pairs(newModel:GetDescendants()) do
+		if gui:IsA("SurfaceGui") then
+			gui:Destroy()
+		end
+	end
+
+	for _, b in pairs(centers:GetChildren()) do
+		table.insert(usedCenterPositions, b.Position)
+	end
+
+	created += 1
+
+	local epFolder = newModel:FindFirstChild("EndPoints")
+	if epFolder then
+		for _, ep in ipairs(epFolder:GetChildren()) do
+			if (ep.Position - attachPoint.Position).Magnitude > 0.05 then
+				table.insert(openEndpoints, ep)
+			end
+		end
+	end
+end
